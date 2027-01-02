@@ -26,6 +26,6 @@ Run all builds, tests, and linters with:
 scripts/check.sh
 ```
 
-The integration tests need a running Docker daemon. If Rancher Desktop uses a different socket, set `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock` before running the checks.
+The integration tests need a running Docker daemon. On macOS, `scripts/check.sh` defaults `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` to `/var/run/docker.sock` for Rancher Desktop; set it yourself if your Docker setup requires a different value.
 
 `contract/openapi.yaml` is the API contract, including `GET /api/health` and the `en`, `de`, and `ru` language codes.

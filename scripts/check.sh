@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT=${PHM_CHECK_ROOT:-$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)}
 TOOLS_DIR=${PHM_TOOLS_DIR:-"$ROOT/.tools"}
 export GRADLE_USER_HOME=${GRADLE_USER_HOME:-"$TOOLS_DIR/gradle-home"}
+# Rancher Desktop's host socket path cannot be bind-mounted into its Linux VM.
+if [[ "$(uname -s)" == Darwin ]]; then
+    export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=${TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE:-/var/run/docker.sock}
+fi
 mkdir -p "$TOOLS_DIR" "$GRADLE_USER_HOME" "$TOOLS_DIR/downloads"
 
 fail() {
