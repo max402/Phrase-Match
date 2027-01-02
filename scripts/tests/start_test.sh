@@ -108,6 +108,8 @@ test_start_script_serves_page_on_localhost_only() {
     assert_log "$log" 'http://127.0.0.1:8080'
     assert_log "$TEST_TMP/health.json" '"status":"ok"'
     assert_log "$TEST_TMP/health.json" '"database":"up"'
+    curl -fsS --max-time 2 http://127.0.0.1:8080/ >"$TEST_TMP/page.html"
+    assert_log "$TEST_TMP/page.html" 'Phrase Match'
     assert_localhost_only
 
     local version

@@ -146,6 +146,27 @@ if ! (cd "$ROOT/backend" && ./gradlew --no-daemon clean assemble test); then
     fail "Backend build or tests failed."
 fi
 
+if ! (cd "$ROOT/web" && npm run typecheck); then
+    fail "Web type check failed."
+fi
+if ! (cd "$ROOT/web" && npm test); then
+    fail "Web unit tests failed."
+fi
+if ! (cd "$ROOT/web" && npm run build); then
+    fail "Web build failed."
+fi
+
+# Browser tests need a real server and are not run in recursive script fixtures.
+if [[ ${PHM_CHECK_CHILD:-0} != 1 ]]; then
+    export PLAYWRIGHT_BROWSERS_PATH="$TOOLS_DIR/playwright"
+    if ! (cd "$ROOT/web" && ./node_modules/.bin/playwright install chromium); then
+        fail "Playwright Chromium could not be downloaded."
+    fi
+    if ! (cd "$ROOT/web" && npm run test:browser); then
+        fail "Browser tests failed."
+    fi
+fi
+
 SWIFT_FILES=()
 while IFS= read -r -d '' file; do
     SWIFT_FILES+=("$file")

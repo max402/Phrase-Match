@@ -15,6 +15,11 @@ make_fixture() {
     cp "$ROOT/backend/settings.gradle.kts" "$ROOT/backend/build.gradle.kts" "$destination/backend/"
     cp "$ROOT/.editorconfig" "$ROOT/.swiftlint.yml" "$destination/"
     cp -R "$ROOT/contract" "$destination/"
+    mkdir -p "$destination/web"
+    cp "$ROOT/web/package.json" "$ROOT/web/package-lock.json" "$ROOT/web/tsconfig.json" \
+        "$ROOT/web/vite.config.ts" "$ROOT/web/vitest.config.ts" "$ROOT/web/playwright.config.ts" \
+        "$ROOT/web/index.html" "$destination/web/"
+    cp -R "$ROOT/web/src" "$ROOT/web/tests" "$destination/web/"
 }
 
 run_check() {
@@ -90,6 +95,15 @@ class FailingProbeTest {
 EOF
     expect_check_failure "$fixture" "$log"
     assert_log "$log" "Backend build or tests failed."
+
+    fixture="$TEST_TMP/typescript-error"
+    log="$TEST_TMP/typescript-error.log"
+    make_fixture "$fixture"
+    cat >"$fixture/web/src/TypeErrorProbe.ts" <<'EOF'
+export const value: string = 1;
+EOF
+    expect_check_failure "$fixture" "$log"
+    assert_log "$log" "TypeErrorProbe.ts"
 }
 
 test_swiftlint_passes_without_swift_and_fails_on_finding() {

@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.AbstractCopyTask
+
 plugins {
     id("org.springframework.boot") version "4.1.4"
     id("io.spring.dependency-management") version "1.1.7"
@@ -51,4 +53,27 @@ detekt {
     config.setFrom("config/detekt.yml")
     buildUponDefaultConfig = true
     ignoreFailures = false
+}
+
+val webDirectory = file("../web")
+val webDistDirectory = webDirectory.resolve("dist")
+
+val installWebDependencies =
+    tasks.register<Exec>("installWebDependencies") {
+        workingDir = webDirectory
+        commandLine("npm", "ci")
+    }
+
+val buildWeb =
+    tasks.register<Exec>("buildWeb") {
+        workingDir = webDirectory
+        commandLine("npm", "run", "build")
+        dependsOn(installWebDependencies)
+    }
+
+tasks.named<AbstractCopyTask>("processResources") {
+    dependsOn(buildWeb)
+    from(webDistDirectory) {
+        into("static")
+    }
 }
