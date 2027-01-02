@@ -1,6 +1,7 @@
 package com.phrasematch
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -20,6 +21,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.UUID
 
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -64,10 +66,10 @@ class HealthIntegrationTest
             assertEquals(listOf("de", "en", "ru"), codes)
             val lookupVersions =
                 jdbcTemplate.queryForList(
-                    "SELECT version FROM flyway_schema_history WHERE version = '2'",
+                    "SELECT version FROM flyway_schema_history WHERE version IN ('2', '3') ORDER BY version",
                     String::class.java,
                 )
-            assertEquals(listOf("2"), lookupVersions)
+            assertEquals(listOf("2", "3"), lookupVersions)
             val lookupTables =
                 jdbcTemplate.queryForList(
                     "SELECT table_name FROM information_schema.tables " +
@@ -76,6 +78,7 @@ class HealthIntegrationTest
                     String::class.java,
                 )
             assertEquals(listOf("lookup", "phrase", "run"), lookupTables)
+            assertQueuedLookupCanBeStoredWithoutLanguage()
 
             postgres.stop()
             val unavailableResponse = getHealth()
@@ -99,6 +102,26 @@ class HealthIntegrationTest
                 registry.add("spring.datasource.username", postgres::getUsername)
                 registry.add("spring.datasource.password", postgres::getPassword)
             }
+        }
+
+        private fun assertQueuedLookupCanBeStoredWithoutLanguage() {
+            val phraseId =
+                jdbcTemplate.queryForObject(
+                    "INSERT INTO phrase (normalized_text, phrase_text, original_language) " +
+                        "VALUES ('queued without language', 'queued without language', NULL) " +
+                        "RETURNING id",
+                    UUID::class.java,
+                ) ?: error("Missing phrase id.")
+            jdbcTemplate.update(
+                "INSERT INTO lookup (phrase_id, base_language, state) VALUES (?, 'en', 'queued')",
+                phraseId,
+            )
+            val phrase =
+                jdbcTemplate.queryForMap("SELECT original_language FROM phrase WHERE id = ?", phraseId)
+            assertNull(phrase["original_language"])
+            val lookup =
+                jdbcTemplate.queryForMap("SELECT state FROM lookup WHERE phrase_id = ?", phraseId)
+            assertEquals("queued", lookup["state"])
         }
 
         private fun responseSchema(
