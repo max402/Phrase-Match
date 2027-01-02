@@ -60,6 +60,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lookups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Finished and unfinished lookups, newest first; refusals are omitted. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lookup"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LookupRequest"];
+                };
+            };
+            responses: {
+                /** @description A stored card is returned. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lookup"];
+                    };
+                };
+                /** @description Queued or running work is returned. */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lookup"];
+                    };
+                };
+                /** @description The phrase or base language is invalid. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LookupError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lookups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The lookup and its available card versions. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lookup"];
+                    };
+                };
+                /** @description The lookup does not exist. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Card, run, token, and time totals. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Usage"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -76,8 +233,91 @@ export interface components {
             /** @example The database is not running. */
             message: string;
         };
+        LookupError: {
+            /** @enum {string} */
+            code: "phrase_empty" | "phrase_too_long" | "base_language_invalid";
+            message: string;
+        };
         /** @enum {string} */
         LanguageCode: "en" | "de" | "ru";
+        /** @enum {string} */
+        CardLanguage: "en" | "de" | "ru" | "la";
+        /** @enum {string} */
+        BlockLanguage: "en" | "de" | "ru";
+        /** @enum {string} */
+        PhraseType: "idiom" | "proverb" | "saying" | "slang" | "meme" | "quotation";
+        /** @enum {string} */
+        LookupState: "queued" | "writing" | "checking" | "done" | "refused" | "failed";
+        LookupRequest: {
+            phrase: string;
+            baseLanguage: components["schemas"]["LanguageCode"];
+        };
+        Original: {
+            phrase: string;
+            language: components["schemas"]["CardLanguage"];
+            type: components["schemas"]["PhraseType"];
+            tone: string;
+            rude: boolean;
+            variants: string[];
+            meanings: string[];
+            origin: string;
+            culturalCode: string;
+            latinOriginal: string | null;
+        };
+        Counterpart: {
+            phrase: string;
+            literalMeaning: string;
+            nuance: string;
+            rude: boolean;
+            paraphrase: boolean;
+            language?: components["schemas"]["CardLanguage"];
+        };
+        Block: {
+            language: components["schemas"]["BlockLanguage"];
+            literalTranslation: string;
+            counterparts: components["schemas"]["Counterpart"][];
+            culturalNote: string;
+        };
+        ComparisonRow: {
+            language: components["schemas"]["CardLanguage"];
+            phrase: string;
+            image: string;
+        };
+        Card: {
+            /** @enum {integer} */
+            formatVersion: 1;
+            original: components["schemas"]["Original"];
+            blocks: components["schemas"]["Block"][];
+            meaningNodes: string[];
+            tags: string[];
+            comparison: components["schemas"]["ComparisonRow"][];
+        };
+        LookupVersion: {
+            baseLanguage: components["schemas"]["LanguageCode"];
+            /** Format: uuid */
+            lookupId: string;
+            state: components["schemas"]["LookupState"];
+            card: components["schemas"]["Card"] | null;
+        };
+        Lookup: {
+            /** Format: uuid */
+            id: string;
+            phrase: string;
+            baseLanguage: components["schemas"]["LanguageCode"];
+            state: components["schemas"]["LookupState"];
+            failureCode: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            card: components["schemas"]["Card"] | null;
+            versions: components["schemas"]["LookupVersion"][];
+        };
+        Usage: {
+            cards: number;
+            runs: number;
+            tokens: number | null;
+            durationMs: number;
+            unknownTokenRuns: number;
+        };
     };
     responses: never;
     parameters: never;

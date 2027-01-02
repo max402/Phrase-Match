@@ -62,6 +62,20 @@ class HealthIntegrationTest
             assertEquals(listOf("1"), versions)
             val codes = jdbcTemplate.queryForList("SELECT code FROM language_code ORDER BY code", String::class.java)
             assertEquals(listOf("de", "en", "ru"), codes)
+            val lookupVersions =
+                jdbcTemplate.queryForList(
+                    "SELECT version FROM flyway_schema_history WHERE version = '2'",
+                    String::class.java,
+                )
+            assertEquals(listOf("2"), lookupVersions)
+            val lookupTables =
+                jdbcTemplate.queryForList(
+                    "SELECT table_name FROM information_schema.tables " +
+                        "WHERE table_schema = 'public' AND table_name IN ('phrase', 'lookup', 'run') " +
+                        "ORDER BY table_name",
+                    String::class.java,
+                )
+            assertEquals(listOf("lookup", "phrase", "run"), lookupTables)
 
             postgres.stop()
             val unavailableResponse = getHealth()

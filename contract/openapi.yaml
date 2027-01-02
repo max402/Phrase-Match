@@ -24,6 +24,74 @@ paths:
               example:
                 code: database_unavailable
                 message: The database is not running.
+  /api/lookups:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LookupRequest"
+      responses:
+        "200":
+          description: A stored card is returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lookup"
+        "202":
+          description: Queued or running work is returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lookup"
+        "400":
+          description: The phrase or base language is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupError"
+    get:
+      responses:
+        "200":
+          description: Finished and unfinished lookups, newest first; refusals are omitted.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Lookup"
+  /api/lookups/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The lookup and its available card versions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lookup"
+        "404":
+          description: The lookup does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api/usage:
+    get:
+      responses:
+        "200":
+          description: Card, run, token, and time totals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usage"
 components:
   schemas:
     Health:
@@ -46,6 +114,192 @@ components:
         message:
           type: string
           example: The database is not running.
+    LookupError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [phrase_empty, phrase_too_long, base_language_invalid]
+        message:
+          type: string
     LanguageCode:
       type: string
       enum: [en, de, ru]
+    CardLanguage:
+      type: string
+      enum: [en, de, ru, la]
+    BlockLanguage:
+      type: string
+      enum: [en, de, ru]
+    PhraseType:
+      type: string
+      enum: [idiom, proverb, saying, slang, meme, quotation]
+    LookupState:
+      type: string
+      enum: [queued, writing, checking, done, refused, failed]
+    LookupRequest:
+      type: object
+      required: [phrase, baseLanguage]
+      additionalProperties: false
+      properties:
+        phrase:
+          type: string
+          maxLength: 300
+        baseLanguage:
+          $ref: "#/components/schemas/LanguageCode"
+    Original:
+      type: object
+      required: [phrase, language, type, tone, rude, variants, meanings, origin, culturalCode, latinOriginal]
+      properties:
+        phrase:
+          type: string
+        language:
+          $ref: "#/components/schemas/CardLanguage"
+        type:
+          $ref: "#/components/schemas/PhraseType"
+        tone:
+          type: string
+        rude:
+          type: boolean
+        variants:
+          type: array
+          items:
+            type: string
+        meanings:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        origin:
+          type: string
+        culturalCode:
+          type: string
+        latinOriginal:
+          type: [string, "null"]
+    Counterpart:
+      type: object
+      required: [phrase, literalMeaning, nuance, rude, paraphrase]
+      properties:
+        phrase:
+          type: string
+        literalMeaning:
+          type: string
+        nuance:
+          type: string
+        rude:
+          type: boolean
+        paraphrase:
+          type: boolean
+        language:
+          $ref: "#/components/schemas/CardLanguage"
+    Block:
+      type: object
+      required: [language, literalTranslation, counterparts, culturalNote]
+      properties:
+        language:
+          $ref: "#/components/schemas/BlockLanguage"
+        literalTranslation:
+          type: string
+        counterparts:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/Counterpart"
+        culturalNote:
+          type: string
+    ComparisonRow:
+      type: object
+      required: [language, phrase, image]
+      properties:
+        language:
+          $ref: "#/components/schemas/CardLanguage"
+        phrase:
+          type: string
+        image:
+          type: string
+    Card:
+      type: object
+      required: [formatVersion, original, blocks, meaningNodes, tags, comparison]
+      properties:
+        formatVersion:
+          type: integer
+          enum: [1]
+        original:
+          $ref: "#/components/schemas/Original"
+        blocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Block"
+        meaningNodes:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        comparison:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonRow"
+    LookupVersion:
+      type: object
+      required: [baseLanguage, lookupId, state, card]
+      properties:
+        baseLanguage:
+          $ref: "#/components/schemas/LanguageCode"
+        lookupId:
+          type: string
+          format: uuid
+        state:
+          $ref: "#/components/schemas/LookupState"
+        card:
+          anyOf:
+            - $ref: "#/components/schemas/Card"
+            - type: "null"
+    Lookup:
+      type: object
+      required: [id, phrase, baseLanguage, state, failureCode, createdAt, card, versions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        phrase:
+          type: string
+        baseLanguage:
+          $ref: "#/components/schemas/LanguageCode"
+        state:
+          $ref: "#/components/schemas/LookupState"
+        failureCode:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        card:
+          anyOf:
+            - $ref: "#/components/schemas/Card"
+            - type: "null"
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/LookupVersion"
+    Usage:
+      type: object
+      required: [cards, runs, tokens, durationMs, unknownTokenRuns]
+      properties:
+        cards:
+          type: integer
+          minimum: 0
+        runs:
+          type: integer
+          minimum: 0
+        tokens:
+          type: [integer, "null"]
+          minimum: 0
+        durationMs:
+          type: integer
+          minimum: 0
+        unknownTokenRuns:
+          type: integer
+          minimum: 0
