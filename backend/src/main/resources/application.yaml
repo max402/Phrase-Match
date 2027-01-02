@@ -7,5 +7,7 @@ spring:
   datasource:
     url: jdbc:postgresql://127.0.0.1:5433/phrase_match
     username: phrase_match
+    hikari:
+      connection-timeout: 2000
   flyway:
     enabled: true
