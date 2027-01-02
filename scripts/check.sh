@@ -161,4 +161,7 @@ if [[ ${PHM_CHECK_CHILD:-0} != 1 ]]; then
     if ! "$ROOT/scripts/tests/check_test.sh"; then
         fail "Script tests failed."
     fi
+    if ! "$ROOT/scripts/tests/start_test.sh"; then
+        fail "Start script tests failed."
+    fi
 fi

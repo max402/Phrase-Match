@@ -4,3 +4,8 @@ server:
 spring:
   application:
     name: phrase-match
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/phrase_match
+    username: phrase_match
+  flyway:
+    enabled: true

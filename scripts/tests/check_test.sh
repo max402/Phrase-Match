@@ -14,6 +14,7 @@ make_fixture() {
     cp -R "$ROOT/backend/gradle" "$ROOT/backend/src" "$ROOT/backend/config" "$destination/backend/"
     cp "$ROOT/backend/settings.gradle.kts" "$ROOT/backend/build.gradle.kts" "$destination/backend/"
     cp "$ROOT/.editorconfig" "$ROOT/.swiftlint.yml" "$destination/"
+    cp -R "$ROOT/contract" "$destination/"
 }
 
 run_check() {
