@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: Phrase Match API
+  version: 1.0.0
+paths:
+  /api/health:
+    get:
+      responses:
+        "200":
+          description: The server and database are running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+              example:
+                status: ok
+                database: up
+        "503":
+          description: The database is not running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                code: database_unavailable
+                message: The database is not running.
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        database:
+          type: string
+          enum: [up]
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: database_unavailable
+        message:
+          type: string
+          example: The database is not running.
+    LanguageCode:
+      type: string
+      enum: [en, de, ru]

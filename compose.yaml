@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18.7
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: phrase_match
+      POSTGRES_USER: phrase_match
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - phrase_match_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phrase_match -d phrase_match"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  phrase_match_postgres_data:
